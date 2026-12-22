@@ -1,46 +1,52 @@
-export interface SetiSignal {
-  id: string;
-  frequency: number;
-  strength: number;
-  timestamp: Date;
-  coordinates: {
-    ra: number; // Right Ascension
-    dec: number; // Declination
-  };
-  duration: number;
-  source?: string;
-  anomaly?: boolean;
-}
-
-export interface ExoplanetData {
+export interface Exoplanet {
   name: string;
-  discoveryDate: Date;
+  published: string; // year and month, for example 2026-12
   starName: string;
-  distance: number; // light years
-  radius: number; // Earth radii
-  mass: number; // Earth masses
-  temperature: number; // Kelvin
-  habitableZone: boolean;
+  // NASA leaves a measurement empty when nobody has made it yet
+  distance: number | null; // light years
+  radius: number | null; // Earth radii
+  mass: number | null; // Earth masses
+  temperature: number | null; // Kelvin
+  temperate: boolean;
 }
 
-export interface RadioTelescopeData {
+export interface ExoplanetArchive {
+  recent: Exoplanet[];
+  confirmedCount: number;
+}
+
+export interface Observation {
+  id: string;
+  target: string;
   telescope: string;
-  timestamp: Date;
-  frequency: number;
-  bandwidth: number;
-  signalToNoise: number;
-  coordinates: {
-    ra: number;
-    dec: number;
-  };
-  data: number[];
+  date: Date;
+  lowestFrequency: number; // MHz
+  highestFrequency: number; // MHz
+  fileCount: number;
 }
 
-export interface SetiStats {
-  totalSignals: number;
-  activeObservatories: number;
-  exoplanetsDiscovered: number;
-  currentObservations: number;
-  anomaliesDetected: number;
-  lastUpdate: Date;
+export interface ListenArchive {
+  observations: Observation[];
+  targetCount: number;
+  telescopeCount: number;
+}
+
+export interface RecordingPeak {
+  frequency: number; // MHz
+  decibels: number;
+  decibelsAboveBackground: number;
+}
+
+export interface Recording {
+  telescope: string;
+  sourceUrl: string;
+  sourceName: string;
+  startTime: string;
+  secondsPerRow: number;
+  lowestFrequency: number; // MHz
+  highestFrequency: number; // MHz
+  peakCount: number;
+  peaks: RecordingPeak[]; // strongest first
+  spectrum: number[]; // average power per frequency step, in decibels
+  waterfall: number[][]; // one row per moment in time, in decibels
 }

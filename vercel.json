@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/exoplanets",
+      "destination": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
+    },
+    {
+      "source": "/api/breakthrough-listen/:path*",
+      "destination": "http://seti.berkeley.edu/opendata/api/:path*"
+    }
+  ]
+}

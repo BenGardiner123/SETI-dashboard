@@ -1,52 +1,47 @@
 import React from 'react';
-import { SetiStats } from '../types/seti';
-import { Activity, Radio, Globe, AlertTriangle, Telescope } from 'lucide-react';
+import { ExoplanetArchive, ListenArchive, Recording } from '../types/seti';
+import { Activity, Radio, Globe, Telescope } from 'lucide-react';
 
 interface LiveStatsProps {
-  stats: SetiStats;
+  exoplanets: ExoplanetArchive | null;
+  archive: ListenArchive | null;
+  recording: Recording | null;
 }
 
-export const LiveStats: React.FC<LiveStatsProps> = ({ stats }) => {
+export const LiveStats: React.FC<LiveStatsProps> = ({ exoplanets, archive, recording }) => {
   const statItems = [
     {
-      label: 'Total Signals',
-      value: stats.totalSignals.toLocaleString(),
-      icon: Activity,
-      color: 'text-cyan-400',
-      bgColor: 'bg-cyan-400/10'
-    },
-    {
-      label: 'Active Observatories',
-      value: stats.activeObservatories,
-      icon: Telescope,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-400/10'
-    },
-    {
-      label: 'Exoplanets Found',
-      value: stats.exoplanetsDiscovered.toLocaleString(),
+      label: 'Confirmed Exoplanets',
+      value: exoplanets?.confirmedCount,
       icon: Globe,
       color: 'text-green-400',
       bgColor: 'bg-green-400/10'
     },
     {
-      label: 'Current Observations',
-      value: stats.currentObservations,
+      label: 'Target Names in SETI Archive',
+      value: archive?.targetCount,
       icon: Radio,
       color: 'text-purple-400',
       bgColor: 'bg-purple-400/10'
     },
     {
-      label: 'Anomalies Detected',
-      value: stats.anomaliesDetected,
-      icon: AlertTriangle,
-      color: 'text-red-400',
-      bgColor: 'bg-red-400/10'
+      label: 'Telescopes in SETI Archive',
+      value: archive?.telescopeCount,
+      icon: Telescope,
+      color: 'text-blue-400',
+      bgColor: 'bg-blue-400/10'
+    },
+    {
+      label: 'Peaks in Recording Below',
+      value: recording?.peakCount,
+      icon: Activity,
+      color: 'text-cyan-400',
+      bgColor: 'bg-cyan-400/10'
     }
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       {statItems.map((item) => (
         <div
           key={item.label}
@@ -56,7 +51,7 @@ export const LiveStats: React.FC<LiveStatsProps> = ({ stats }) => {
             <div>
               <p className="text-gray-400 text-sm">{item.label}</p>
               <p className={`${item.color} text-2xl font-bold mt-1`}>
-                {item.value}
+                {item.value?.toLocaleString() ?? '-'}
               </p>
             </div>
             <item.icon className={`w-8 h-8 ${item.color}`} />

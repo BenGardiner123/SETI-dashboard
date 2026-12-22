@@ -1,87 +1,66 @@
 import React, { useEffect, useRef } from 'react';
-import { RadioTelescopeData } from '../types/seti';
+import { Source } from '../hooks/useSetiData';
+import { Recording } from '../types/seti';
+import { SourceStatus } from './SourceStatus';
 
 interface SpectrogramProps {
-  data: RadioTelescopeData[];
+  source: Source<Recording>;
 }
 
-export const Spectrogram: React.FC<SpectrogramProps> = ({ data }) => {
+const drawSpectrogram = (canvas: HTMLCanvasElement, { waterfall }: Recording) => {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // The faintest and brightest 2% are clipped so a few extreme readings don't wash out the colours.
+  const sorted = waterfall.flat().sort((a, b) => a - b);
+  const lowest = sorted[Math.floor(sorted.length * 0.02)];
+  const highest = sorted[Math.floor(sorted.length * 0.98)];
+  const cellWidth = canvas.width / waterfall[0].length;
+  const cellHeight = canvas.height / waterfall.length;
+
+  waterfall.forEach((row, time) => {
+    row.forEach((decibels, frequency) => {
+      const level = Math.min(1, Math.max(0, (decibels - lowest) / (highest - lowest)));
+      ctx.fillStyle = `hsl(${260 - level * 210}, 90%, ${10 + level * 55}%)`;
+      // Rounding up overlaps neighbouring cells slightly, which hides hairline gaps between them.
+      ctx.fillRect(frequency * cellWidth, time * cellHeight, Math.ceil(cellWidth), Math.ceil(cellHeight));
+    });
+  });
+};
+
+export const Spectrogram: React.FC<SpectrogramProps> = ({ source }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const recording = source.data;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const drawSpectrogram = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      if (data.length === 0) return;
-
-      const telescopeData = data[0];
-      const width = canvas.width;
-      const height = canvas.height;
-      
-      // Draw time-frequency data
-      const numBins = telescopeData.data.length;
-      const binWidth = width / numBins;
-      
-      telescopeData.data.forEach((intensity, i) => {
-        const x = i * binWidth;
-        const normalizedIntensity = Math.abs(intensity);
-        
-        // Color based on intensity
-        const hue = 240 - (normalizedIntensity * 120); // Blue to red
-        const saturation = 100;
-        const lightness = 30 + (normalizedIntensity * 50);
-        
-        ctx.fillStyle = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-        ctx.fillRect(x, 0, binWidth, height);
-        
-        // Add sparkles for strong signals
-        if (normalizedIntensity > 1.5) {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(x + binWidth/2, Math.random() * height, 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-      
-      // Overlay grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 8; i++) {
-        const x = (i / 8) * width;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-      }
-    };
-
-    drawSpectrogram();
-    const interval = setInterval(drawSpectrogram, 200);
-
-    return () => clearInterval(interval);
-  }, [data]);
+    if (canvasRef.current && recording) drawSpectrogram(canvasRef.current, recording);
+  }, [recording]);
 
   return (
     <div className="bg-gray-900 rounded-lg p-4 border border-purple-800">
-      <h3 className="text-purple-400 font-semibold mb-2">Radio Telescope Spectrogram</h3>
+      <h3 className="text-purple-400 font-semibold mb-2">Radio Power over Time: TRAPPIST-1</h3>
+      <SourceStatus source={source} />
       <canvas
         ref={canvasRef}
-        width={600}
-        height={200}
+        width={1024}
+        height={512}
+        role="img"
+        aria-label="Colour map of radio power, with frequency from left to right and time from top to bottom"
         className="w-full border border-gray-700 rounded"
       />
-      <div className="flex justify-between text-sm text-gray-400 mt-2">
-        <span>Frequency</span>
-        <span className="text-purple-400">
-          {data[0]?.telescope || 'No Data'} - SNR: {data[0]?.signalToNoise?.toFixed(1) || 'N/A'}
-        </span>
-      </div>
+      {recording && (
+        <>
+          <div className="flex justify-between text-sm text-gray-400 mt-2">
+            <span>{recording.lowestFrequency.toFixed(0)} MHz</span>
+            <span>{recording.highestFrequency.toFixed(0)} MHz</span>
+          </div>
+          <p className="text-sm text-gray-400 mt-2">
+            {(recording.waterfall.length * recording.secondsPerRow).toFixed(0)} seconds recorded by the{' '}
+            {recording.telescope} on {new Date(recording.startTime).toLocaleDateString()}, from top to bottom.
+            Brighter means stronger. This is a saved recording, not a live feed.
+          </p>
+        </>
+      )}
     </div>
   );
 };

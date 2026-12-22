@@ -1,85 +1,47 @@
-import { useState, useEffect, useCallback } from 'react';
-import { SetiSignal, ExoplanetData, RadioTelescopeData, SetiStats } from '../types/seti';
-import { setiDataService } from '../services/nasaApi';
+import { useEffect, useState } from 'react';
+import { fetchArchive } from '../services/breakthroughListen';
+import { fetchExoplanets } from '../services/exoplanetArchive';
+import { fetchRecording } from '../services/recording';
 
-export const useSetiData = () => {
-  const [signals, setSignals] = useState<SetiSignal[]>([]);
-  const [exoplanets, setExoplanets] = useState<ExoplanetData[]>([]);
-  const [radioData, setRadioData] = useState<RadioTelescopeData[]>([]);
-  const [stats, setStats] = useState<SetiStats>({
-    totalSignals: 0,
-    activeObservatories: 0,
-    exoplanetsDiscovered: 0,
-    currentObservations: 0,
-    anomaliesDetected: 0,
-    lastUpdate: new Date()
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export interface Source<T> {
+  data: T | null;
+  error: string | null;
+  updatedAt: Date | null;
+}
 
-  const fetchAllData = useCallback(async () => {
-    try {
-      const [newSignals, newExoplanets, newRadioData, newStats] = await Promise.all([
-        setiDataService.fetchLiveSetiData(),
-        setiDataService.fetchExoplanetData(),
-        setiDataService.fetchRadioTelescopeData(),
-        setiDataService.getSetiStats()
-      ]);
+// Both archives change a few times a week at most, so asking more often only adds load to free public servers.
+const REFRESH_MS = 60 * 60 * 1000;
 
-      setSignals(newSignals);
-      setExoplanets(newExoplanets);
-      setRadioData(newRadioData);
-      setStats(newStats);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch data');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const updateSignals = useCallback(async () => {
-    try {
-      const newSignals = await setiDataService.fetchLiveSetiData();
-      const newStats = await setiDataService.getSetiStats();
-      setSignals(newSignals);
-      setStats(newStats);
-    } catch (err) {
-      console.error('Failed to update signals:', err);
-    }
-  }, []);
-
-  const updateRadioData = useCallback(async () => {
-    try {
-      const newRadioData = await setiDataService.fetchRadioTelescopeData();
-      setRadioData(newRadioData);
-    } catch (err) {
-      console.error('Failed to update radio data:', err);
-    }
-  }, []);
+const useSource = <T>(load: () => Promise<T>, refreshMs?: number): Source<T> => {
+  const [source, setSource] = useState<Source<T>>({ data: null, error: null, updatedAt: null });
 
   useEffect(() => {
-    fetchAllData();
-
-    // Set up autonomous data fetching
-    const signalInterval = setInterval(updateSignals, 5000); // Every 5 seconds
-    const radioInterval = setInterval(updateRadioData, 3000); // Every 3 seconds
-    const fullUpdateInterval = setInterval(fetchAllData, 60000); // Every minute
-
-    return () => {
-      clearInterval(signalInterval);
-      clearInterval(radioInterval);
-      clearInterval(fullUpdateInterval);
+    let isCurrent = true;
+    const refresh = async () => {
+      try {
+        const data = await load();
+        if (isCurrent) setSource({ data, error: null, updatedAt: new Date() });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        // Keep the last good data on screen. The error message tells people it may be out of date.
+        if (isCurrent) setSource((previous) => ({ ...previous, error: message }));
+      }
     };
-  }, [fetchAllData, updateSignals, updateRadioData]);
 
-  return {
-    signals,
-    exoplanets,
-    radioData,
-    stats,
-    isLoading,
-    error,
-    refetch: fetchAllData
-  };
+    refresh();
+    const timer = refreshMs === undefined ? undefined : setInterval(refresh, refreshMs);
+    return () => {
+      isCurrent = false;
+      clearInterval(timer);
+    };
+  }, [load, refreshMs]);
+
+  return source;
 };
+
+// Each source loads on its own, so one slow or broken archive never blanks the others.
+export const useSetiData = () => ({
+  exoplanets: useSource(fetchExoplanets, REFRESH_MS),
+  archive: useSource(fetchArchive, REFRESH_MS),
+  recording: useSource(fetchRecording),
+});

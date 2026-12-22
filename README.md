@@ -1,15 +1,13 @@
 # SETI Dashboard 🌌
 
-A real-time interactive dashboard for monitoring the Search for Extraterrestrial Intelligence (SETI) and exploring exoplanet discoveries. This web application provides dynamic visualization of simulated radio signals, spectrograms, and exoplanet data. Built as a foundation for real SETI monitoring systems, it demonstrates the architecture and UI patterns needed for actual astronomical data integration. The current implementation uses NASA APIs for exoplanet data and realistic simulated data for radio signals, making it perfect for extending with real observatory feeds.
+A dashboard for exploring real data from the Search for Extraterrestrial Intelligence (SETI) and real exoplanet discoveries. Nothing on it is simulated: if a source cannot be reached, the dashboard says so.
 
 ## ✨ Features
 
-- **Simulated Signal Monitoring** - Dynamic visualization of realistic radio signals with frequency analysis
-- **Interactive Spectrograms** - Real-time radio telescope data simulation with realistic patterns
-- **Exoplanet Timeline** - Chronological display of exoplanet discoveries from NASA's Exoplanet Archive
-- **Live Statistics** - Real-time updates on simulated observatory data and signal counts
-- **Immersive UI** - Animated star field background with modern, responsive design
-- **Hybrid Data Sources** - NASA APIs for exoplanet data, simulated data for SETI monitoring
+- **Radio Power by Frequency** - The average power at each frequency in a real Green Bank Telescope recording of TRAPPIST-1, with narrow peaks marked
+- **Radio Power over Time** - The same recording drawn second by second
+- **SETI Observations** - TRAPPIST-1 observations listed by the Breakthrough Listen archive
+- **Exoplanet Discoveries** - The newest confirmed planets from the NASA Exoplanet Archive
 
 ## 🚀 Getting Started
 
@@ -50,36 +48,48 @@ npm run preview
 - **Build Tool**: Vite
 - **Styling**: Tailwind CSS
 - **Icons**: Lucide React
-- **Data**: NASA APIs and observatory feeds
-- **Deployment**: Ready for Vercel, Netlify, or any static hosting
+- **Data**: NASA Exoplanet Archive and Breakthrough Listen
+- **Tests**: Vitest
+- **Deployment**: Vercel, or any host that can forward requests (see Hosting)
 
 ## 📊 Data Sources
 
-The dashboard uses a hybrid approach to data:
-- **NASA Exoplanet Archive** - Real exoplanet discovery data via API
-- **Simulated SETI Data** - Realistic radio signal generation for demonstration purposes
-- **Simulated Radio Telescope Data** - Dynamic spectrogram generation with realistic patterns
-- **Simulated Observatory Statistics** - Realistic monitoring statistics that update in real-time
+NASA does not publish a SETI data feed, so the radio data comes from Breakthrough Listen, the SETI programme that publishes its telescope recordings.
+
+| Data | Source | When it is read |
+| --- | --- | --- |
+| Confirmed planets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) | On page load, then hourly |
+| Observation list, target and telescope counts | [Breakthrough Listen Open Data Archive](http://seti.berkeley.edu/opendata) | On page load, then hourly |
+| Radio recording of TRAPPIST-1, 23 February 2017 | Breakthrough Listen, saved in `public/data` | Only when `npm run recording` is run |
+
+The recording is stored in this repository because the original is 14 MB on a server that is often slow. `npm run recording` downloads it again and rebuilds the smaller copy.
+
+**About the peaks:** the strongest one, near 1420.4 MHz, is where hydrogen in space naturally gives off radio waves. The rest have not been checked against a recording taken beside the star, so they are not candidate signals.
+
+### Hosting
+Browsers are not allowed to read either archive directly from another website, so requests to `/api/...` are forwarded by the server. `vite.config.ts` does this for `npm run dev` and `npm run preview`, and `vercel.json` has the matching rules for Vercel. Any other host needs the same two rules.
 
 ## 🎯 Use Cases
 
 - **Research & Education** - Perfect for astronomy classes and research projects
 - **Public Outreach** - Engaging way to share SETI research with the public
-- **Data Visualization** - Dynamic monitoring of simulated astronomical phenomena
+- **Data Visualization** - Exploring a real radio telescope recording
 - **Interactive Learning** - Hands-on exploration of exoplanet discoveries and SETI concepts
-- **Development Foundation** - Starting point for building real SETI monitoring systems
-- **API Integration** - Template for connecting to actual radio telescopes and observatories
 
 ## 🔧 Development
 
 ### Project Structure
 ```
+scripts/                # Builds the saved recording
+public/data/            # The saved recording
 src/
 ├── components/          # React components
+│   ├── ArchiveObservations.tsx
 │   ├── ExoplanetTimeline.tsx
 │   ├── Header.tsx
 │   ├── LiveStats.tsx
 │   ├── SignalVisualizer.tsx
+│   ├── SourceStatus.tsx
 │   ├── Spectrogram.tsx
 │   └── StarField.tsx
 ├── hooks/              # Custom React hooks
@@ -89,14 +99,15 @@ src/
 ```
 
 ### Architecture Highlights
-- **Modular Design** - Easy to swap simulated data with real observatory feeds
+- **Independent Sources** - One slow or broken archive does not affect the others
 - **Type-Safe Interfaces** - Well-defined data structures for astronomical data
-- **Real-time Updates** - Built-in polling system ready for live data streams
 - **Responsive Components** - Reusable UI components for various data types
 
 ### Available Scripts
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
+- `npm test` - Run the tests
+- `npm run recording` - Download and rebuild the saved recording
 - `npm run lint` - Run ESLint
 - `npm run preview` - Preview production build
 
@@ -105,7 +116,7 @@ src/
 This project is designed to be a foundation for real SETI monitoring systems. We welcome contributions that move it toward production use:
 
 ### High-Priority Extensions
-- **Real Observatory Integration** - Connect to actual radio telescopes (Arecibo, Green Bank, FAST)
+- **Real Observatory Integration** - Connect to actual radio telescopes (Green Bank, Parkes, FAST)
 - **Live Data Streams** - Implement WebSocket connections for real-time observatory feeds
 - **Signal Analysis** - Add machine learning models for anomaly detection
 - **Multi-Observatory Support** - Coordinate data from multiple telescopes worldwide
@@ -139,7 +150,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Explore the cosmos from your browser** 🚀✨
 
-*Simulated data updates every 3-5 seconds • Real exoplanet data from NASA • Built with modern web technologies*
+*Planets from NASA • Radio observations from Breakthrough Listen*
 
 ---
 
